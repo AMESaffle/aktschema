@@ -17,32 +17,43 @@
   <datalist id="kunder"></datalist>
 </header>
 <div class="bar sched no-print">
-  <select id="hist" title="Tidigare scheman för kundnumret"></select>
-  <button id="btnNext">➕ Nytt schema nästa månad</button>
+  <select id="hist" title="Välj deltagare (kundnummer)"></select>
   <button id="btnDel" class="ghost">🗑 Ta bort schema</button>
   <span id="status" class="status"></span>
 </div>
 <div class="bar no-print">
-  <button id="btnLists">⚙ Hantera Akt &amp; Syfte</button>
+  <button id="btnLists">⚙ Hantera aktiviteter &amp; syftesbeskrivningar</button>
   <button id="btnClear" class="ghost">Rensa schema</button>
   <button id="btnPrint" class="ghost">🖨 Skriv ut</button>
   <button id="btnPdf" class="primary">⬇ Exportera PDF</button>
 </div>
-<p class="hint no-print">Tips: dra i <b>+</b> nere till höger i en ruta för att förlänga aktiviteten nedåt (fler timmar) eller åt höger (fler dagar). Ett klick på <b>+</b> förlänger med en timme. <b>⧉</b> vid dagens namn kopierar hela dagen till övriga dagar.</p>
+<p class="hint no-print">Tips: välj aktivitet och skriv en egen anteckning på raden under. Dra i <b>+</b> nere till höger i en ruta för att förlänga nedåt (fler timmar) eller åt höger (fler dagar); ett klick förlänger en timme. <b>⧉</b> vid dagens namn kopierar hela dagen. Syftesbeskrivningarna för valda aktiviteter visas under schemat, där du också kryssar i alternativ.</p>
 <main>
   <div class="wrap"><table id="grid"></table></div>
   <section id="summary"></section>
+  <section id="descs"></section>
 </main>
 
 <dialog id="dlg">
   <form method="dialog" class="dhead">
-    <h2>Hantera Akt &amp; Syfte</h2>
-    <p>Ändringar gäller hela schemat. Byter du namn uppdateras alla rutor där valet används.</p>
+    <h2>Hantera aktiviteter &amp; syftesbeskrivningar</h2>
+    <p>Markera en aktivitet till vänster så visas dess syftesbeskrivning till höger. Ändringar gäller alla scheman.</p>
     <button class="primary">Klar</button>
   </form>
-  <div id="lists" class="cols"></div>
+  <div class="split">
+    <div class="left">
+      <h3>Aktiviteter</h3>
+      <div id="alist"></div>
+      <div id="atools" class="atools">
+        <button data-act="add">+ Ny</button><button data-act="dup">Kopiera</button>
+        <button data-act="up" title="Flytta upp">↑</button><button data-act="down" title="Flytta ner">↓</button><button data-act="del">🗑 Ta bort</button>
+      </div>
+      <p class="sub"><span class="mark">●</span> = saknar syftesbeskrivning</p>
+    </div>
+    <div id="right" class="right"></div>
+  </div>
   <div class="dfoot">
-    <button id="btnBackup">⬇ Spara backup av listor</button>
+    <button id="btnBackup">⬇ Spara backup</button>
     <button id="btnRestore">⬆ Läs in backup</button>
     <button id="btnReset" class="ghost">Återställ standardlistor</button>
     <input type="file" id="fileRestore" accept=".json,application/json" hidden>

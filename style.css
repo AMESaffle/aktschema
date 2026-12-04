@@ -28,7 +28,7 @@ td.fill{outline:2px dashed var(--blue-d);outline-offset:-3px;background:#dff1f5}
 .fh{position:absolute;right:3px;bottom:3px;width:14px;height:14px;line-height:13px;text-align:center;font:700 12px/14px sans-serif;font-style:normal;background:var(--blue-d);color:#fff;border-radius:4px;cursor:crosshair;opacity:0;touch-action:none;user-select:none}
 td:hover .fh,.fh:active{opacity:1}
 @media(hover:none){.fh{opacity:.85;width:22px;height:22px;line-height:22px}}
-.cpday{margin-left:6px;padding:0 5px;font-size:.8rem;border-radius:5px;background:#fff8}
+.cpday,.clrday{margin-left:6px;padding:0 5px;font-size:.8rem;border-radius:5px;background:#fff8}
 .hint{margin:0;padding:0 24px 12px;font-size:.82rem;opacity:.8}
 .sched select{border:1px solid var(--line);border-radius:8px;padding:8px;background:#fff;min-width:210px}
 .status{font-size:.85rem;opacity:.75;align-self:center}
@@ -103,7 +103,7 @@ summary{cursor:pointer;font-weight:600;padding:3px 0}
   thead th:first-child,tbody th{width:15mm}
   td.cu{border-top-color:var(--c)}td.cd{border-bottom-color:var(--c)}
   td.cu label,td label.e{display:none}
-  .fh,.cpday,td input{display:none!important}
+  .fh,.cpday,.clrday,td input{display:none!important}
   #descs{margin-top:4mm;font-size:7.5pt;line-height:1.35}
   #descs h2{font-size:9pt;margin-bottom:2mm}
   .desc{break-inside:avoid;margin-bottom:2.2mm}

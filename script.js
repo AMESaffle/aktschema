@@ -168,14 +168,14 @@ const parse = k => k.split('-').map(Number);
 const opts = (list, sel, ph) => `<option value="">${ph}</option>` + list.map(x => `<option value="${esc(x.id)}"${x.id === sel ? ' selected' : ''}>${esc(x.n)}</option>`).join('');
 
 function renderGrid() {
-  let h = '<thead><tr><th>TID</th>' + DAYS.map((d, i) => `<th>${d}<button class="cpday" data-day="${i}" title="Kopiera ${d} till alla andra dagar">⧉</button></th>`).join('') + '</tr></thead><tbody>';
+  let h = '<thead><tr><th>TID</th>' + DAYS.map((d, i) => `<th>${d}<button class="cpday" data-day="${i}" title="Kopiera ${d} till alla andra dagar">⧉</button><button class="clrday" data-day="${i}" title="Rensa alla aktiviteter på ${d.toLowerCase()}">🗑</button></th>`).join('') + '</tr></thead><tbody>';
   TIMES.forEach((t, r) => {
     h += `<tr><th>${t}</th>`;
     DAYS.forEach((_, d) => {
       const k = d + '-' + r, c = S.cells[k] || {}, a = S.akt.find(x => x.id === c.a);
       h += `<td data-k="${k}"><label${a ? '' : ' class="e"'}><b>Akt:</b><select data-f="a">${opts(S.akt, c.a, 'Välj aktivitet')}</select><span class="pv">${a ? esc(a.n) : ''}</span></label>` +
         `<label${c.t ? '' : ' class="e"'}><b>Anm.:</b><input type="text" data-f="t" value="${esc(c.t || '')}" maxlength="80" placeholder="Anteckning"><span class="pv">${esc(c.t || '')}</span></label>` +
-        '<i class="fh" title="Dra nedåt eller åt höger för att förlänga. Klicka = +1 timme">+</i></td>';
+        '<i class="fh" title="Dra åt valfritt håll (upp, ned, vänster, höger) för att kopiera rutan. Klicka = +1 timme nedåt">+</i></td>';
     });
     h += '</tr>';
   });
@@ -246,13 +246,13 @@ $('grid').addEventListener('change', e => {
   save(); renderGrid();
 });
 
-// Förläng aktivitet: dra i handtaget (nedåt = fler timmar, åt höger = fler dagar), klick = +1 timme
+// Förläng/kopiera aktivitet: dra i handtaget åt valfritt håll (ned/upp = andra timmar, höger/vänster = andra dagar), klick = +1 timme nedåt
 let drag = null;
 function fillKeys(d, r, td) {
   const out = []; if (!td) return out;
   const [d2, r2] = parse(td.dataset.k);
-  if (Math.abs(d2 - d) > Math.abs(r2 - r)) { for (let i = d + 1; i <= d2; i++) out.push(i + '-' + r); }
-  else { for (let i = r + 1; i <= r2; i++) out.push(d + '-' + i); }
+  if (Math.abs(d2 - d) > Math.abs(r2 - r)) { const st = d2 > d ? 1 : -1; for (let i = d + st; i !== d2 + st; i += st) out.push(i + '-' + r); }       // åt höger/vänster
+  else if (r2 !== r) { const st = r2 > r ? 1 : -1; for (let i = r + st; i !== r2 + st; i += st) out.push(d + '-' + i); }                          // nedåt/uppåt
   return out;
 }
 function mark(keys) {
@@ -293,6 +293,16 @@ $('grid').addEventListener('click', e => {
     const src = S.cells[d + '-' + r];
     if (src) S.cells[i + '-' + r] = {...src}; else delete S.cells[i + '-' + r];
   } });
+  save(); renderGrid();
+});
+
+// Rensa en veckodag (aktiviteter och anteckningar; övriga dagar och kryssade syften berörs inte)
+$('grid').addEventListener('click', e => {
+  const b = e.target.closest('.clrday'); if (!b) return;
+  const d = +b.dataset.day, keys = TIMES.map((_, r) => d + '-' + r).filter(k => S.cells[k]);
+  if (!keys.length) return;
+  if (!confirm(`Rensa alla aktiviteter på ${DAYS[d].toLowerCase()}?`)) return;
+  keys.forEach(k => delete S.cells[k]);
   save(); renderGrid();
 });
 

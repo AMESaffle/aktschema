@@ -29,6 +29,27 @@ td.fill{outline:2px dashed var(--blue-d);outline-offset:-3px;background:#dff1f5}
 td:hover .fh,.fh:active{opacity:1}
 @media(hover:none){.fh{opacity:.85;width:22px;height:22px;line-height:22px}}
 .cpday,.clrday{margin-left:6px;padding:0 5px;font-size:.8rem;border-radius:5px;background:#fff8}
+.clrcell{display:none;position:absolute;top:3px;right:3px;padding:0 3px;font-size:.75rem;border:0;background:#fffc;opacity:.65}
+.clrcell:hover{opacity:1}
+td.has .clrcell{display:block}
+td.has label:first-child{padding-right:22px}
+#pickDlg{width:min(560px,96vw)}
+#pickBody{padding:16px 20px;line-height:1.5;font-size:.9rem}
+#pickBody h2{margin:0 0 10px;font-size:1.1rem}
+#pickBody .opt{display:flex;margin:8px 0}
+[hidden]{display:none!important}
+#empty{display:none;text-align:center;padding:48px 24px}
+.noschema #empty{display:block}
+.noschema main,.noschema .meta,.noschema .hint,.noschema #btnDel,.noschema #btnClear,.noschema #btnPrint,.noschema #btnPdf{display:none}
+.kundlbl button{padding:2px 8px}
+#newDlg{width:min(420px,96vw)}
+#newForm{display:grid;gap:12px;padding:18px 20px}
+#newForm h2{margin:0;font-size:1.1rem}
+#newForm label{display:grid;gap:4px;font-size:.9rem}
+#newForm input,#newForm select{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px;background:#fff}
+#newWhen{display:flex;gap:10px}#newWhen label{flex:1}
+#newMsg{margin:0;min-height:1.2em;font-size:.85rem;color:var(--blue-d)}
+#newForm .btns{display:flex;gap:8px}
 .hint{margin:0;padding:0 24px 12px;font-size:.82rem;opacity:.8}
 .sched select{border:1px solid var(--line);border-radius:8px;padding:8px;background:#fff;min-width:210px}
 .status{font-size:.85rem;opacity:.75;align-self:center}
@@ -102,8 +123,9 @@ summary{cursor:pointer;font-weight:600;padding:3px 0}
   td{height:13mm;padding-bottom:1.6mm}
   thead th:first-child,tbody th{width:15mm}
   td.cu{border-top-color:var(--c)}td.cd{border-bottom-color:var(--c)}
+  td.has label:first-child{padding-right:0}
   td.cu label,td label.e{display:none}
-  .fh,.cpday,.clrday,td input{display:none!important}
+  .fh,.cpday,.clrday,.clrcell,td input{display:none!important}
   #descs{margin-top:4mm;font-size:7.5pt;line-height:1.35}
   #descs h2{font-size:9pt;margin-bottom:2mm}
   .desc{break-inside:avoid;margin-bottom:2.2mm}

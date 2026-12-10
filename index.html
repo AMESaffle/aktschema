@@ -15,13 +15,13 @@
 <header class="top">
   <h1>Aktivitetsplan Schema – Aktivitetskrav – tim</h1>
   <div class="meta">
-    <label class="kundlbl">Kundnummer: <input id="kund" list="kunder" autocomplete="off"></label>
+    <span class="kundlbl"><span id="kundText"></span> <button id="btnRename" class="ghost no-print" title="Ändra kundnummer eller benämning">✏️</button></span>
     <label>Månad: <select id="month"></select></label>
     <label>År: <input id="year" type="number" min="2000" max="2100"></label>
   </div>
-  <datalist id="kunder"></datalist>
 </header>
 <div class="bar sched no-print">
+  <button id="btnNew" class="primary">+ Nytt schema</button>
   <select id="hist" title="Välj deltagare (kundnummer)"></select>
   <button id="btnDel" class="ghost">🗑 Ta bort schema</button>
   <span id="status" class="status"></span>
@@ -32,7 +32,8 @@
   <button id="btnPrint" class="ghost">🖨 Skriv ut</button>
   <button id="btnPdf" class="primary">⬇ Exportera PDF</button>
 </div>
-<p class="hint no-print">Tips: välj aktivitet och skriv en egen anteckning på raden under. Dra i <b>+</b> nere till höger i en ruta åt valfritt håll (upp, ned, vänster, höger) för att kopiera den till fler timmar eller dagar; ett klick kopierar en timme nedåt. <b>⧉</b> vid dagens namn kopierar hela dagen till övriga dagar och <b>🗑</b> rensar dagen. Syftesbeskrivningarna för valda aktiviteter visas under schemat, där du också kryssar i alternativ.</p>
+<p class="hint no-print">Tips: välj aktivitet och skriv en egen anteckning på raden under. Dra i <b>+</b> nere till höger i en ruta åt valfritt håll (upp, ned, vänster, höger) för att kopiera den till fler timmar eller dagar; ett klick kopierar en timme nedåt. <b>⧉</b> vid dagens namn kopierar hela dagen till övriga dagar och <b>🗑</b> vid dagens namn rensar dagen, <b>🗑</b> i en ruta tömmer bara den rutan. Syftesbeskrivningarna för valda aktiviteter visas under schemat, där du också kryssar i alternativ.</p>
+<p id="empty">Inget schema är öppet. Klicka på <b>+ Nytt schema</b> eller välj en deltagare i listan.</p>
 <main>
   <div class="wrap"><table id="grid"></table></div>
   <section id="summary"></section>
@@ -63,6 +64,19 @@
     <button id="btnReset" class="ghost">Återställ standardlistor</button>
     <input type="file" id="fileRestore" accept=".json,application/json" hidden>
   </div>
+</dialog>
+<dialog id="newDlg">
+  <form method="dialog" id="newForm">
+    <h2 id="newTitle"></h2>
+    <label>Kundnummer eller benämning <input id="newName" maxlength="40" autocomplete="off"></label>
+    <div id="newWhen"><label>Månad <select id="newM"></select></label><label>År <input id="newY" type="number" min="2000" max="2100"></label></div>
+    <p id="newMsg" aria-live="polite"></p>
+    <div class="btns"><button id="newOk" class="primary">Skapa</button><button type="button" id="newCancel">Avbryt</button></div>
+  </form>
+</dialog>
+<dialog id="pickDlg">
+  <div id="pickBody"></div>
+  <form method="dialog" class="dfoot"><button class="primary">Klar</button></form>
 </dialog>
 <script src="jspdf.umd.min.js"></script>
 <script src="script.js"></script>

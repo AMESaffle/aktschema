@@ -175,6 +175,7 @@ function renderGrid() {
       const k = d + '-' + r, c = S.cells[k] || {}, a = S.akt.find(x => x.id === c.a);
       h += `<td data-k="${k}"><label${a ? '' : ' class="e"'}><b>Akt:</b><select data-f="a">${opts(S.akt, c.a, 'Välj aktivitet')}</select><span class="pv">${a ? esc(a.n) : ''}</span></label>` +
         `<label${c.t ? '' : ' class="e"'}><b>Anm.:</b><input type="text" data-f="t" value="${esc(c.t || '')}" maxlength="80" placeholder="Anteckning"><span class="pv">${esc(c.t || '')}</span></label>` +
+        '<button class="clrcell" title="Töm rutan" aria-label="Töm rutan">🗑</button>' +
         '<i class="fh" title="Dra åt valfritt håll (upp, ned, vänster, höger) för att kopiera rutan. Klicka = +1 timme nedåt">+</i></td>';
     });
     h += '</tr>';
@@ -186,7 +187,7 @@ function renderGrid() {
 function refreshBlocks() {
   $('grid').querySelectorAll('td[data-k]').forEach(td => {
     const k = td.dataset.k, [d, r] = parse(k), a = S.akt.find(x => x.id === (S.cells[k] || {}).a);
-    td.className = (r > 0 && same(d, r - 1, r) ? 'cu ' : '') + (r < TIMES.length - 1 && same(d, r, r + 1) ? 'cd' : '');
+    td.className = (S.cells[k] ? 'has ' : '') + (r > 0 && same(d, r - 1, r) ? 'cu ' : '') + (r < TIMES.length - 1 && same(d, r, r + 1) ? 'cd' : '');
     if (a) td.style.setProperty('--c', a.c); else td.style.removeProperty('--c');
   });
 }
@@ -218,16 +219,25 @@ function renderDescs() {
   const ds = usedDescs();
   $('descs').innerHTML = ds.length ? '<h2>Syftesbeskrivningar</h2>' + ds.map(d => descHTML(d)).join('') : '';
 }
-$('descs').addEventListener('change', e => {
+const onPick = e => {
   const t = e.target, box = t.closest('.desc'); if (!box || t.dataset.o === undefined) return;
   const a = data().pick[box.dataset.d] = data().pick[box.dataset.d] || [], i = a.indexOf(t.dataset.o);
   if (t.checked && i < 0) a.push(t.dataset.o); if (!t.checked && i >= 0) a.splice(i, 1);
   save();
-});
-$('descs').addEventListener('input', e => {
+};
+const onAnnat = e => {
   const box = e.target.closest('.desc'); if (!box || e.target.dataset.an === undefined) return;
   data().annat[box.dataset.d] = e.target.value; save();
-});
+};
+[$('descs'), $('pickBody')].forEach(el => { el.addEventListener('change', onPick); el.addEventListener('input', onAnnat); });
+$('pickDlg').addEventListener('close', () => { $('pickBody').innerHTML = ''; renderDescs(); });
+// Visas när en aktivitet med syftesval väljs första gången i schemat (inte vid kopiering)
+function askSyfte(id) {
+  const d = usedDescs().find(x => x.id === id);
+  if (!d || !(d.opts.length || d.annat)) return;
+  $('pickBody').innerHTML = '<h2>Välj syfte</h2>' + descHTML(d);
+  $('pickDlg').showModal();
+}
 
 // Val och anteckningar i rutorna
 $('grid').addEventListener('input', e => {
@@ -240,10 +250,12 @@ $('grid').addEventListener('input', e => {
 $('grid').addEventListener('change', e => {
   const el = e.target, td = el.closest('td'); if (!td || !el.dataset.f) return;
   if (el.dataset.f === 't') { refreshBlocks(); return; }
+  const first = el.value && !Object.values(S.cells).some(x => x.a === el.value);
   const k = td.dataset.k, c = S.cells[k] = S.cells[k] || {};
   if (el.value) c.a = el.value; else delete c.a;
   if (!c.a && !c.t) delete S.cells[k];
   save(); renderGrid();
+  if (first) askSyfte(el.value);
 });
 
 // Förläng/kopiera aktivitet: dra i handtaget åt valfritt håll (ned/upp = andra timmar, höger/vänster = andra dagar), klick = +1 timme nedåt
@@ -282,6 +294,12 @@ $('grid').addEventListener('pointerup', () => {
   drag = null; mark([]); save(); renderGrid();
 });
 $('grid').addEventListener('pointercancel', () => { drag = null; mark([]); });
+
+// Töm en enskild ruta
+$('grid').addEventListener('click', e => {
+  const b = e.target.closest('.clrcell'); if (!b) return;
+  delete S.cells[b.closest('td').dataset.k]; save(); renderGrid();
+});
 
 // Kopiera en hel dag till alla andra dagar
 $('grid').addEventListener('click', e => {
@@ -399,38 +417,62 @@ $('btnPrint').onclick = () => { const old = document.title; document.title = fil
 // ----- Deltagare: ett schema per kundnummer -----
 const hoursOf = cs => Object.values(cs).filter(c => { const a = S.akt.find(x => x.id === c.a); return a && a.n.trim() !== '-'; }).length;
 
-// Öppnar deltagarens schema, eller skapar ett nytt om kundnumret är nytt. Ett utkast utan
-// kundnummer följer med in i nya schemat; ett sparat schema kopieras aldrig till en annan deltagare.
-function openSchedule() {
-  const kund = S.kund.trim(), wasDraft = !S.cur;
-  S.kund = kund; S.cur = null;
-  if (kund) {
-    const v = S.sched[kund];
-    if (v) { S.month = v.m; S.year = v.y; }
-    else { S.sched[kund] = {kund, y: S.year, m: S.month, ...(wasDraft ? S.draft : blank())}; if (wasDraft) S.draft = blank(); }
-    S.cur = kund;
-  }
+const findKund = n => Object.keys(S.sched).find(k => k.toLowerCase() === n.toLowerCase());
+function openSchedule(kund) {
+  const v = S.sched[kund]; if (!v) return renderBar();
+  S.cur = S.kund = kund; S.month = v.m; S.year = v.y;
   save(); renderAll();
 }
 function renderBar() {
-  $('kund').value = S.kund; $('year').value = S.year; $('month').value = S.month;
+  $('kundText').textContent = S.cur ? 'Kund: ' + S.cur : ''; $('year').value = S.year; $('month').value = S.month;
   const ks = Object.keys(S.sched).sort((a, b) => a.localeCompare(b, 'sv', {numeric: true}));
-  $('kunder').innerHTML = ks.map(k => `<option value="${esc(k)}">`).join('');
   $('hist').innerHTML = `<option value="">${ks.length ? 'Välj deltagare (' + ks.length + ')' : 'Inga sparade deltagare'}</option>` +
     ks.map(k => { const v = S.sched[k]; return `<option value="${esc(k)}"${k === S.cur ? ' selected' : ''}>${esc(k)} · ${v.m} ${v.y} · ${hoursOf(v.cells)} tim</option>`; }).join('');
   $('hist').disabled = !ks.length;
-  $('status').textContent = S.cur ? 'Sparas automatiskt för kundnummer ' + S.kund : 'Utkast – ange kundnummer för att spara schemat';
-  document.body.classList.toggle('nokund', !S.kund);
+  $('status').textContent = S.cur ? 'Sparas automatiskt' : '';
+  document.body.classList.toggle('noschema', !S.cur);
 }
 function renderAll() { renderBar(); renderGrid(); }
 
-$('kund').onchange = e => { S.kund = e.target.value; openSchedule(); };
-$('hist').onchange = e => { if (!S.sched[e.target.value]) return; S.kund = e.target.value; openSchedule(); };
+$('hist').onchange = e => openSchedule(e.target.value);
 $('month').onchange = e => { S.month = e.target.value; if (S.cur) S.sched[S.cur].m = S.month; save(); renderBar(); };
 $('year').onchange = e => { S.year = Math.min(2100, Math.max(2000, parseInt(e.target.value) || new Date().getFullYear())); if (S.cur) S.sched[S.cur].y = S.year; save(); renderBar(); };
+// ----- Popup: nytt schema eller byt kundnummer/benämning -----
+let renaming = false;
+function checkName() {
+  const n = $('newName').value.trim(), k = findKund(n), taken = !!k && !(renaming && k === S.cur);
+  $('newMsg').textContent = taken ? `Det finns redan ett schema för ${k}.` : !renaming && !isEmpty(S.draft.cells) ? 'Ditt påbörjade utkast följer med in i schemat.' : '';
+  $('newOk').textContent = renaming ? 'Spara' : taken ? 'Öppna schemat' : 'Skapa';
+  $('newOk').disabled = !n || (renaming && taken);
+}
+function askKund(rename) {
+  const nu = new Date(); renaming = rename;
+  $('newTitle').textContent = rename ? 'Ändra kundnummer eller benämning' : 'Nytt schema';
+  $('newName').value = rename ? S.cur : '';
+  $('newWhen').hidden = rename;
+  $('newM').value = MONTHS[nu.getMonth()]; $('newY').value = nu.getFullYear();
+  checkName(); $('newDlg').showModal(); $('newName').select();
+}
+$('btnNew').onclick = () => askKund(false);
+$('btnRename').onclick = () => askKund(true);
+$('newName').oninput = checkName;
+$('newCancel').onclick = () => $('newDlg').close();
+$('newForm').onsubmit = () => {
+  const n = $('newName').value.trim(), k = findKund(n);
+  if (renaming) {
+    const v = S.sched[S.cur]; delete S.sched[S.cur];
+    S.sched[n] = {...v, kund: n}; S.cur = S.kund = n;
+    save(); renderAll(); return;
+  }
+  if (!k) {
+    S.sched[n] = {kund: n, m: $('newM').value, y: +$('newY').value || new Date().getFullYear(), ...(isEmpty(S.draft.cells) ? blank() : S.draft)};
+    S.draft = blank();
+  }
+  openSchedule(k || n);
+};
 $('btnDel').onclick = () => {
   if (!S.cur) { alert('Det finns inget sparat schema att ta bort.'); return; }
-  if (!confirm(`Ta bort schemat för kundnummer ${S.kund}?`)) return;
+  if (!confirm(`Ta bort schemat för ${S.cur}?`)) return;
   delete S.sched[S.cur]; S.cur = null; S.kund = ''; save(); renderAll();
 };
 
@@ -466,6 +508,13 @@ $('fileRestore').onchange = e => {
   r.readAsText(f);
 };
 
-$('month').innerHTML = MONTHS.map(m => `<option>${m}</option>`).join('');
+$('month').innerHTML = $('newM').innerHTML = MONTHS.map(m => `<option>${m}</option>`).join('');
+// Vid start: fyll i innevarande månad och år. En senare månad (förberett schema) behålls.
+const nu = new Date();
+if (S.year * 12 + MONTHS.indexOf(S.month) < nu.getFullYear() * 12 + nu.getMonth()) {
+  S.month = MONTHS[nu.getMonth()]; S.year = nu.getFullYear();
+  if (S.cur) Object.assign(S.sched[S.cur], {m: S.month, y: S.year});
+  save();
+}
 renderAll();
 })();

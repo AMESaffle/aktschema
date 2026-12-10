@@ -25,7 +25,7 @@ function buildPdf(S, DAYS, TIMES, DESCS) {
   y += HH;
   TIMES.forEach((t, r) => {
     box(M, y, TW, RH, '#eef6f8', 1, 1);
-    doc.setFont('helvetica', 'bold').setFontSize(9).text(t, M + 2, y + RH / 2 + 1.2);
+    doc.setFont('helvetica', 'bold').setFontSize(9).text(t, M + 2, y + 4.2);
     DAYS.forEach((_, d) => {
       const x = M + TW + d * CW, c = S.cells[d + '-' + r] || {};
       const a = S.akt.find(q => q.id === c.a);

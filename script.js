@@ -407,7 +407,7 @@ $('btnReset').onclick = () => {
 };
 $('btnClear').onclick = () => { if (confirm('Rensa hela schemat?')) { const dt = data(); Object.keys(dt.cells).forEach(k => delete dt.cells[k]); dt.pick = {}; dt.annat = {}; save(); renderGrid(); } };
 
-const fileName = () => ['Aktivitetsplan', S.month, S.year].filter(Boolean).join(' ').replace(/[\\/:*?"<>|]/g, '');
+const fileName = () => ['Aktivitetsschema', S.month, S.year].filter(Boolean).join(' ').replace(/[\\/:*?"<>|]/g, '');
 $('btnPdf').onclick = () => {
   if (!window.jspdf) { alert('Filen jspdf.umd.min.js saknas i mappen – öppnar utskrift i stället.'); window.print(); return; }
   buildPdf(S, DAYS, TIMES, usedDescs()).save(fileName() + '.pdf');
